@@ -271,9 +271,14 @@ class StructurePostExtractionProcessor:
         """
         # if nothing is passed, pick CUDA if you can
         if device is None:
-            self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+            self.device = torch.device("cpu")
         else:
-            self.device = torch.device(device) if isinstance(device, str) else device
+            dev = torch.device(device) if isinstance(device, str) else device
+            if dev.type == "cuda" and not torch.cuda.is_available():
+                # fallback rather than touching torch.cuda
+                self.device = torch.device("cpu")
+            else:
+                self.device = dev
 
         self.hdf5_in_path  = Path(hdf5_path)
         self.hdf5_out_path = self.hdf5_in_path.parent / f"{self.hdf5_in_path.stem}_processed.h5"
@@ -382,7 +387,10 @@ class StructurePostExtractionProcessor:
                 if isinstance(val, np.ndarray):
                     # only convert numeric/bool/complextype arrays
                     if val.dtype.kind in ('f', 'i', 'u', 'b', 'c'):
-                        tensor_dict[key] = torch.from_numpy(val).to(self.device, non_blocking=True)
+                        if self.device.type == 'cuda':
+                            tensor_dict[key] = torch.from_numpy(val).to(self.device, non_blocking=True)
+                        else:
+                            tensor_dict[key] = torch.from_numpy(val).to(self.device)
                     else:
                         # leave object arrays (strings, etc.) as Python lists
                         tensor_dict[key] = val.tolist()

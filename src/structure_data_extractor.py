@@ -538,6 +538,13 @@ class StructureDataExtractor:
             contacts_inter = raw.get("intermolecular_contacts", {})
             contacts_intra = raw.get("intramolecular_contacts", {})
             
+            # Helper function to safely get atom index, returns -1 if not found
+            def safe_atom_index(atom_label, labels_list):
+                try:
+                    return labels_list.index(atom_label)
+                except ValueError:
+                    return -1
+            
             # Intermolecular contacts
             cids = list(contacts_inter.keys())
             if len(cids) == 0:
@@ -557,8 +564,8 @@ class StructureDataExtractor:
             else:
                 central             = np.array([contacts_inter[c]["central_atom"] for c in cids], dtype=object)
                 contact             = np.array([contacts_inter[c]["contact_atom"] for c in cids], dtype=object )
-                central_idx         = np.array([labels.index(contacts_inter[c]["central_atom"]) for c in cids], dtype=np.int32)
-                contact_idx         = np.array([labels.index(contacts_inter[c]["contact_atom"]) for c in cids], dtype=np.int32)
+                central_idx         = np.array([safe_atom_index(contacts_inter[c]["central_atom"], labels) for c in cids], dtype=np.int32)
+                contact_idx         = np.array([safe_atom_index(contacts_inter[c]["contact_atom"], labels) for c in cids], dtype=np.int32)
                 lengths             = np.array([contacts_inter[c]["length"] for c in cids], dtype=np.float32)
                 strengths           = np.array([contacts_inter[c]["strength"] for c in cids], dtype=np.float32)
                 in_line             = np.array([contacts_inter[c]["is_in_line_of_sight"] for c in cids], dtype=bool)
@@ -600,8 +607,8 @@ class StructureDataExtractor:
             else:
                 central             = np.array([contacts_intra[c]["central_atom"] for c in cids], dtype=object)
                 contact             = np.array([contacts_intra[c]["contact_atom"] for c in cids], dtype=object )
-                central_idx         = np.array([labels.index(contacts_intra[c]["central_atom"]) for c in cids], dtype=np.int32)
-                contact_idx         = np.array([labels.index(contacts_intra[c]["contact_atom"]) for c in cids], dtype=np.int32)
+                central_idx         = np.array([safe_atom_index(contacts_intra[c]["central_atom"], labels) for c in cids], dtype=np.int32)
+                contact_idx         = np.array([safe_atom_index(contacts_intra[c]["contact_atom"], labels) for c in cids], dtype=np.int32)
                 lengths             = np.array([contacts_intra[c]["length"] for c in cids], dtype=np.float32)
                 strengths           = np.array([contacts_intra[c]["strength"] for c in cids], dtype=np.float32)
                 in_line             = np.array([contacts_intra[c]["is_in_line_of_sight"] for c in cids], dtype=bool)
@@ -651,9 +658,9 @@ class StructureDataExtractor:
                 central              = np.array([hbonds_inter[h]["central_atom"]  for h in hids], dtype=object)
                 hydrogen             = np.array([hbonds_inter[h]["hydrogen_atom"] for h in hids], dtype=object)
                 contact              = np.array([hbonds_inter[h]["contact_atom"]  for h in hids], dtype=object) 
-                central_idx          = np.array([labels.index(hbonds_inter[h]["central_atom"])  for h in hids], dtype=np.int32)
-                hydrogen_idx         = np.array([labels.index(hbonds_inter[h]["hydrogen_atom"]) for h in hids], dtype=np.int32)
-                contact_idx          = np.array([labels.index(hbonds_inter[h]["contact_atom"])  for h in hids], dtype=np.int32)
+                central_idx          = np.array([safe_atom_index(hbonds_inter[h]["central_atom"], labels)  for h in hids], dtype=np.int32)
+                hydrogen_idx         = np.array([safe_atom_index(hbonds_inter[h]["hydrogen_atom"], labels) for h in hids], dtype=np.int32)
+                contact_idx          = np.array([safe_atom_index(hbonds_inter[h]["contact_atom"], labels)  for h in hids], dtype=np.int32)
                 lengths              = np.array([hbonds_inter[h]["length"] for h in hids], dtype=np.float32)
                 angles               = np.array([hbonds_inter[h]["angle"] for h in hids], dtype=np.float32)
                 in_line              = np.array([hbonds_inter[h]["is_in_line_of_sight"] for h in hids], dtype=bool)
@@ -706,9 +713,9 @@ class StructureDataExtractor:
                 central              = np.array([hbonds_intra[h]["central_atom"]  for h in hids], dtype=object)
                 hydrogen             = np.array([hbonds_intra[h]["hydrogen_atom"] for h in hids], dtype=object)
                 contact              = np.array([hbonds_intra[h]["contact_atom"]  for h in hids], dtype=object) 
-                central_idx          = np.array([labels.index(hbonds_intra[h]["central_atom"])  for h in hids], dtype=np.int32)
-                hydrogen_idx         = np.array([labels.index(hbonds_intra[h]["hydrogen_atom"]) for h in hids], dtype=np.int32)
-                contact_idx          = np.array([labels.index(hbonds_intra[h]["contact_atom"])  for h in hids], dtype=np.int32)
+                central_idx          = np.array([safe_atom_index(hbonds_intra[h]["central_atom"], labels)  for h in hids], dtype=np.int32)
+                hydrogen_idx         = np.array([safe_atom_index(hbonds_intra[h]["hydrogen_atom"], labels) for h in hids], dtype=np.int32)
+                contact_idx          = np.array([safe_atom_index(hbonds_intra[h]["contact_atom"], labels)  for h in hids], dtype=np.int32)
                 lengths              = np.array([hbonds_intra[h]["length"] for h in hids], dtype=np.float32)
                 angles               = np.array([hbonds_intra[h]["angle"] for h in hids], dtype=np.float32)
                 in_line              = np.array([hbonds_intra[h]["is_in_line_of_sight"] for h in hids], dtype=bool)

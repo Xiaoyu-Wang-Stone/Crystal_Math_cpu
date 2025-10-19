@@ -175,27 +175,34 @@ def add_symmetry_matrices(
         A, t = parse_sym_op(op)
         A_list.append(A)
         T_list.append(t)
-    # stack
-    A_all = torch.stack(A_list, dim=0).to(device)
-    T_all = torch.stack(T_list, dim=0).to(device)
+    if not A_list:  # If A_list is empty, no symmetry operations were found.
+        # Initialize with identity rotations and zero translations
+        A_per = torch.eye(3, device=device).unsqueeze(0).unsqueeze(0).repeat(B, N, 1, 1)
+        T_per = torch.zeros(3, device=device).unsqueeze(0).unsqueeze(0).repeat(B, N, 1)
+        Ainv_per = A_per # Inverse of identity is identity
+        Tinv_per = T_per # Inverse of zero translation is zero translation
+    else:
+        # stack
+        A_all = torch.stack(A_list, dim=0).to(device)
+        T_all = torch.stack(T_list, dim=0).to(device)
 
-    # compute inverses
-    A_inv_all = A_all.permute(0, 2, 1).contiguous()
-    # T_inv = -A_inv @ T
-    T_inv_all = -(A_inv_all.to(torch.float32) @ T_all.unsqueeze(-1)).squeeze(-1)
+        # compute inverses
+        A_inv_all = A_all.permute(0, 2, 1).contiguous()
+        # T_inv = -A_inv @ T
+        T_inv_all = -(A_inv_all.to(torch.float32) @ T_all.unsqueeze(-1)).squeeze(-1)
 
-    # build index map
-    idx_map = {op: idx for idx, op in enumerate(unique)}
-    idx = torch.zeros((B, N), dtype=torch.long, device=device)
-    for i, row in enumerate(sym_ops_batch):
-        for j, op in enumerate(row):
-            idx[i, j] = idx_map[op]
+        # build index map
+        idx_map = {op: idx for idx, op in enumerate(unique)}
+        idx = torch.zeros((B, N), dtype=torch.long, device=device)
+        for i, row in enumerate(sym_ops_batch):
+            for j, op in enumerate(row):
+                idx[i, j] = idx_map[op]
 
-    # gather per-contact tensors
-    A_per = A_all[idx]        # (B,N,3,3)
-    T_per = T_all[idx]        # (B,N,3)
-    Ainv_per = A_inv_all[idx] # (B,N,3,3)
-    Tinv_per = T_inv_all[idx] # (B,N,3)
+        # gather per-contact tensors
+        A_per = A_all[idx]        # (B,N,3,3)
+        T_per = T_all[idx]        # (B,N,3)
+        Ainv_per = A_inv_all[idx] # (B,N,3,3)
+        Tinv_per = T_inv_all[idx] # (B,N,3)
 
     # assign back
     parameters[f'{sym_key}_A'] = A_per

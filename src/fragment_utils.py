@@ -9,8 +9,11 @@ Dependencies
 torch
 typing
 """
+import logging
 import torch
 from typing import List, Tuple, Dict, Union
+
+logger = logging.getLogger(__name__)
 
 def identify_rigid_fragments_batch(
         atom_mask: torch.BoolTensor,             # (B, N)
@@ -477,7 +480,14 @@ def compute_quadrupole_tensor_batch(
     quad_tensors = terms.sum(dim=1)                   # (B, 3, 3)
 
     # Diagonalize
-    eigvals, eigvecs = torch.linalg.eigh(quad_tensors)
+    try:
+        eigvals, eigvecs = torch.linalg.eigh(quad_tensors)
+    except torch._C._LinAlgError as e:  
+        logger.warning(f"Eigenvalue decomposition failed: {e}. Using fallback values.")  
+        B = quad_tensors.shape[0]  
+        eigvals = torch.zeros((B, 3), device=device)  
+        eigvecs = torch.eye(3, device=device).unsqueeze(0).repeat(B, 1, 1)
+ 
 
     # Fix eigenvector signs (max‐abs component ≥ 0)
     for i in range(3):
